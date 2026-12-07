@@ -959,11 +959,14 @@ impl RtcSession {
                     .await
             }
             OutputEvent::SfuUnpublishRequest(event) => {
+                self.inner.dt_packet_tx.remove(event.handle.into());
                 self.signal_client()
                     .send(proto::signal_request::Message::UnpublishDataTrackRequest(event.into()))
                     .await
             }
-            OutputEvent::PacketsAvailable(packets) => self.try_send_data_track_packets(packets),
+            OutputEvent::PacketsAvailable(event) => {
+                self.try_send_data_track_packets(event.handle.into(), event.packets)
+            }
         }
     }
 
@@ -983,17 +986,18 @@ impl RtcSession {
     /// Try to send data track packets over the transport.
     ///
     /// All packets belong to one application frame and are enqueued atomically
-    /// so a partial frame is never queued or evicted; drop-oldest applies at
-    /// whole-frame granularity.
-    fn try_send_data_track_packets(&self, packets: Vec<Bytes>) {
+    /// per track handle so a partial frame is never queued or evicted and
+    /// distinct tracks never evict one another.
+    fn try_send_data_track_packets(&self, track_handle: u16, packets: Vec<Bytes>) {
         if packets.is_empty() {
             return;
         }
         let packet_count = packets.len();
-        if let Some(stale) = self.inner.dt_packet_tx.send(packets) {
+        if let Some(stale) = self.inner.dt_packet_tx.send(track_handle, packets) {
             let stale_bytes: usize = stale.iter().map(|p| p.len()).sum();
             log::trace!(
-                "evicted oldest queued data-track frame ({} packets / {} total bytes) in favor of newer {}-packet frame",
+                "evicted oldest queued data-track frame for handle {} ({} packets / {} total bytes) in favor of newer {}-packet frame",
+                track_handle,
                 stale.len(),
                 stale_bytes,
                 packet_count,

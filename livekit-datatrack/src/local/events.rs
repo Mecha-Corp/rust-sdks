@@ -47,7 +47,7 @@ pub enum OutputEvent {
     SfuPublishRequest(SfuPublishRequest),
     SfuUnpublishRequest(SfuUnpublishRequest),
     /// Serialized packets are ready to be sent over the transport.
-    PacketsAvailable(Vec<Bytes>),
+    PacketsAvailable(PacketsAvailable),
 }
 
 // MARK: - Input events
@@ -115,6 +115,15 @@ pub struct SfuUnpublishResponse {
 }
 
 // MARK: - Output events
+
+/// Serialized packets for one application frame ready to send over the transport.
+#[derive(Debug)]
+pub struct PacketsAvailable {
+    /// Publisher handle of the track that produced this frame.
+    pub handle: Handle,
+    /// Serialized packets comprising the frame.
+    pub packets: Vec<Bytes>,
+}
 
 /// Request sent to the SFU to publish a track.
 ///
