@@ -462,6 +462,7 @@ impl LocalParticipant {
             let degradation_pref =
                 options::get_default_degradation_preference(&options, resolution.height);
             if let Some(sender) = track.transceiver().map(|t| t.sender()) {
+                let _parameters = video_track.parameters_lock();
                 let mut params = sender.parameters();
                 params.set_degradation_preference(degradation_pref);
                 if let Err(e) = sender.set_parameters(params) {
