@@ -502,10 +502,10 @@ impl LocalParticipant {
             }
         }
 
-        self.inner.rtc_engine.publisher_negotiation_needed();
-
         publication.update_publish_options(options);
         self.add_publication(TrackPublication::Local(publication.clone()));
+
+        self.inner.rtc_engine.publisher_negotiation_needed();
 
         if let Some(local_track_published) = self.local.events.local_track_published.lock().as_ref()
         {
