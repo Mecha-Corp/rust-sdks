@@ -552,9 +552,11 @@ impl LocalParticipant {
             self.inner.rtc_engine.create_sender(track.clone(), options.clone(), encodings).await?;
         track.set_transceiver(Some(transceiver));
 
+        let publication = self.complete_publish(track, options, track_info);
+
         self.inner.rtc_engine.publisher_negotiation_needed();
 
-        Ok(self.complete_publish(track, options, track_info))
+        Ok(publication)
     }
 
     /// Finishes publishing `track` once its sender is attached and the server has confirmed it
